@@ -73,7 +73,7 @@ class SmokeTest {
 
     @Test
     fun providerDefaults() {
-        assertEquals("llama-3.3-70b-versatile", KeyStore.defaultModel("groq"))
+        assertEquals("openai/gpt-oss-120b", KeyStore.defaultModel("groq"))
         assertEquals("gemini-2.0-flash", KeyStore.defaultModel("gemini"))
         assertTrue(KeyStore.baseUrlFor("groq", "").startsWith("https://api.groq.com"))
         assertTrue(KeyStore.baseUrlFor("gemini", "").contains("openai"))

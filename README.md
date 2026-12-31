@@ -14,7 +14,7 @@
 
 قائمة مفاتيح بالترتيب، والوكيل بيلفّ بينهم لوحده: أي مفتاح يرجّع 429 (خلص حده) أو أي خطأ، ينطّ للي بعده في نفس المهمة ويكمّل من غير ما يفقد الحالة.
 
-- **Groq** (الافتراضي للسرعة) — `llama-3.3-70b-versatile`
+- **Groq** (الافتراضي للسرعة) — `openai/gpt-oss-120b`
 - **OpenRouter** — موديل مجاني
 - **Google AI Studio** — `gemini-2.0-flash`
 - **Cloudflare Workers AI** — `@cf/meta/llama-3.3-70b-instruct-fp8-fast`

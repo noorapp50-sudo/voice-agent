@@ -44,7 +44,7 @@ object KeyStore {
     }
 
     fun defaultModel(p: String): String = when (p) {
-        "groq" -> "llama-3.3-70b-versatile"
+        "groq" -> "openai/gpt-oss-120b"
         "openrouter" -> "meta-llama/llama-3.3-70b-instruct:free"
         "gemini" -> "gemini-2.0-flash"
         "cloudflare" -> "@cf/meta/llama-3.3-70b-instruct-fp8-fast"

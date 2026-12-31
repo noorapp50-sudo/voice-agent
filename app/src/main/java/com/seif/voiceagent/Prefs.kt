@@ -47,7 +47,7 @@ object Prefs {
     fun setStepDelay(v: Int) { p().edit().putInt("step_delay", v).apply() }
 
     fun defaultModelFor(provider: String): String = when (provider) {
-        GROQ -> "llama-3.3-70b-versatile"
+        GROQ -> "openai/gpt-oss-120b"
         OPENROUTER -> "meta-llama/llama-3.3-70b-instruct:free"
         GEMINI -> "gemini-2.0-flash"
         else -> ""
