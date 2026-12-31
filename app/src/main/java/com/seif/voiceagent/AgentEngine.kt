@@ -195,6 +195,9 @@ object AgentEngine {
 
             val result = exec(cmd, a11y)
             LogStore.add("act", "${cmd.action} ${cmd.target} -> $result")
+            if (result.startsWith("فشل") || result.startsWith("مرفوض") || result.startsWith("مش لاقي")) {
+                say(shortSpeech(result))
+            }
             delay(Prefs.stepDelayMs().toLong().coerceIn(200, 5000))
 
             val snap = a11y.snapshot()
@@ -309,6 +312,14 @@ object AgentEngine {
         AgentBus.say(msg)
         say(msg)
         LogStore.add("safety", "توقف تلقائي: $reason")
+    }
+
+    private fun shortSpeech(result: String): String = when {
+        result.startsWith("مرفوض") -> "مش هكتب حاجة سرية"
+        result.contains("النقر") -> "مش لاقي الزرار"
+        result.contains("الكتابة") -> "مش عارف أكتب هنا"
+        result.contains("تطبيق") -> "مش لاقي التطبيق"
+        else -> "حصلت مشكلة في الخطوة دي"
     }
 
     private fun say(text: String) {

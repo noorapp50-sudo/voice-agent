@@ -15,10 +15,15 @@ object Speaker {
             if (status == TextToSpeech.SUCCESS) {
                 ready = true
                 try {
-                    val loc = Locale.forLanguageTag("ar")
-                    val res = tts?.setLanguage(loc)
-                    if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
-                        tts?.setLanguage(Locale.getDefault())
+                    val candidates = listOf(
+                        Locale.forLanguageTag("ar-EG"),
+                        Locale.forLanguageTag("ar"),
+                        Locale.forLanguageTag("ar-SA"),
+                        Locale.US
+                    )
+                    for (loc in candidates) {
+                        val res = tts?.setLanguage(loc)
+                        if (res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED) break
                     }
                 } catch (e: Exception) {
                 }
