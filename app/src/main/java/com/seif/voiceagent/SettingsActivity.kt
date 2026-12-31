@@ -30,6 +30,8 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var keysContainer: LinearLayout
 
     private var initialising = true
+    private val testResults = HashMap<String, String>()
+    private val testing = HashSet<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -101,7 +103,7 @@ class SettingsActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnTest).setOnClickListener {
             saveGeneral()
-            testKeys()
+            testAllKeys()
         }
 
         rebuildKeys()
@@ -146,7 +148,10 @@ class SettingsActivity : AppCompatActivity() {
 
             val sub = TextView(this)
             val used = KeyStore.usedToday(k)
-            sub.text = "استُخدم النهاردة: $used" + if (k.enabled) "" else " — معطّل"
+            var subText = "استُخدم النهاردة: $used" + if (k.enabled) "" else " — معطّل"
+            if (testing.contains(k.id)) subText += "\nبختبر…"
+            testResults[k.id]?.let { subText += "\n$it" }
+            sub.text = subText
             sub.setTextColor(getColor(if (k.enabled) R.color.accent else R.color.text_dim))
             sub.textSize = 12f
             card.addView(sub)
@@ -155,6 +160,7 @@ class SettingsActivity : AppCompatActivity() {
             row.orientation = LinearLayout.HORIZONTAL
             row.setPadding(0, dp(6), 0, 0)
 
+            row.addView(smallButton("اختبر") { testOne(k) })
             row.addView(smallButton("▲") { KeyStore.move(k.id, true); rebuildKeys() })
             row.addView(smallButton("▼") { KeyStore.move(k.id, false); rebuildKeys() })
             row.addView(smallButton(if (k.enabled) "تعطيل" else "تفعيل") {
@@ -185,6 +191,44 @@ class SettingsActivity : AppCompatActivity() {
         tv.layoutParams = lp
         tv.setOnClickListener { onClick() }
         return tv
+    }
+
+    private fun testOne(k: KeyStore.Key) {
+        testing.add(k.id)
+        testResults.remove(k.id)
+        rebuildKeys()
+        Thread {
+            val r = LlmClient.testKey(k)
+            runOnUiThread {
+                testing.remove(k.id)
+                testResults[k.id] = if (r.ok) "✅ ${r.message}" else "❌ ${r.message}"
+                LogStore.add("keys", "اختبار ${k.label()}: ${r.message}")
+                rebuildKeys()
+            }
+        }.start()
+    }
+
+    private fun testAllKeys() {
+        val keys = KeyStore.all()
+        if (keys.isEmpty()) {
+            tvTest.text = "مفيش مفاتيح."
+            return
+        }
+        tvTest.text = "بختبر ${keys.size} مفتاح بالترتيب…"
+        Thread {
+            val sb = StringBuilder()
+            var working: String? = null
+            for (k in keys) {
+                if (!k.enabled) { sb.append("⏸ ${k.label()}: معطّل\n"); continue }
+                val r = LlmClient.testKey(k)
+                sb.append(if (r.ok) "✅" else "❌").append(' ').append(k.label()).append(": ").append(r.message).append('\n')
+                LogStore.add("keys", "اختبار ${k.label()}: ${r.message}")
+                runOnUiThread { testResults[k.id] = (if (r.ok) "✅ " else "❌ ") + r.message; rebuildKeys() }
+                if (r.ok && working == null) working = k.label()
+            }
+            sb.append(if (working != null) "\nالشغال دلوقتي: $working" else "\nمفيش مفتاح شغال")
+            runOnUiThread { tvTest.text = sb.toString() }
+        }.start()
     }
 
     private fun testKeys() {

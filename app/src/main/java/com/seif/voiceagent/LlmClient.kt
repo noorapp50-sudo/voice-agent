@@ -18,7 +18,9 @@ object LlmClient {
 
     data class Msg(val role: String, val content: String)
 
-    class ProviderError(val code: Int, message: String) : IOException(message)
+    class ProviderError(val code: Int, val retryAfter: String?, message: String) : IOException(message)
+
+    data class KeyTest(val ok: Boolean, val message: String)
 
     private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
 
@@ -48,7 +50,30 @@ object LlmClient {
         throw IOException("كل المفاتيح فشلت:\n${errors.toString().trim()}")
     }
 
-    private fun call(k: KeyStore.Key, messages: List<Msg>, maxTokens: Int): String {
+    /** اختبار مفتاح واحد: طلب صغير جدًا + نتيجة واضحة. */
+    fun testKey(k: KeyStore.Key): KeyTest {
+        val start = System.currentTimeMillis()
+        return try {
+            call(k, listOf(Msg("system", "رد بكلمة واحدة بس."), Msg("user", "قول: تمام")), 8)
+            val ms = System.currentTimeMillis() - start
+            KeyTest(true, "شغال — رد في ${ms / 1000.0} ثانية")
+        } catch (e: ProviderError) {
+            when (e.code) {
+                401, 403 -> KeyTest(false, "مفتاح غلط (${e.code})")
+                429 -> KeyTest(false, "خلص الحد (429)" + if (e.retryAfter != null) " — يرجع بعد ${e.retryAfter} ثانية" else "")
+                404 -> KeyTest(false, "الموديل مش موجود (404)")
+                else -> KeyTest(false, "خطأ ${e.code}")
+            }
+        } catch (e: java.net.UnknownHostException) {
+            KeyTest(false, "مفيش نت")
+        } catch (e: java.net.SocketTimeoutException) {
+            KeyTest(false, "السيرفر مش راد")
+        } catch (e: Exception) {
+            KeyTest(false, "خطأ: " + (e.message ?: "").take(80))
+        }
+    }
+
+    fun call(k: KeyStore.Key, messages: List<Msg>, maxTokens: Int): String {
         val base = KeyStore.baseUrlFor(k.provider, k.baseUrl).trim().trimEnd('/')
         if (base.isEmpty()) throw IOException("محتاج رابط (base URL) للمفتاح ده")
         val arr = JSONArray()
@@ -76,7 +101,7 @@ object LlmClient {
             val text = resp.body?.string() ?: ""
             if (!resp.isSuccessful) {
                 val brief = text.replace("\n", " ").take(220)
-                throw ProviderError(resp.code, "HTTP ${resp.code}: $brief")
+                throw ProviderError(resp.code, resp.header("Retry-After"), "HTTP ${resp.code}: $brief")
             }
             val choices = JSONObject(text).optJSONArray("choices")
                 ?: throw IOException("رد غير متوقع: ${text.take(180)}")

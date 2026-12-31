@@ -208,7 +208,7 @@
             android:layout_height="52dp"
             android:layout_marginTop="10dp"
             android:backgroundTint="@color/primary_dark"
-            android:text="اختبر المفاتيح"
+            android:text="اختبر الكل"
             android:textColor="@color/text_main" />
 
         <TextView
