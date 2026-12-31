@@ -40,6 +40,13 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle assembleRelease --no-daemon --stacktrace
 
+      - name: Lint (informational)
+        continue-on-error: true
+        run: |
+          gradle :app:lintRelease --no-daemon || true
+          echo "===== LINT REPORT ====="
+          cat app/build/reports/lint-results-release.txt 2>/dev/null | head -150
+
       - name: Collect APK
         run: |
           mkdir -p out
