@@ -77,6 +77,14 @@ object AgentEngine {
         LogStore.add("agent", "بدأ الاستماع")
     }
 
+    /** تنفيذ أمر مكتوب (مش صوت) — مفيد لو المكان صاخب أو للاختبار. */
+    fun submitCommand(ctx: Context, text: String) {
+        val app = ctx.applicationContext
+        Speaker.init(app)
+        stopRequested = false
+        handleCommand(text)
+    }
+
     fun stop(reason: String) {
         stopRequested = true
         listening = false

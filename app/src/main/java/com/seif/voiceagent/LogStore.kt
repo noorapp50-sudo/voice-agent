@@ -14,6 +14,7 @@ object LogStore {
     @Synchronized
     fun add(tag: String, msg: String) {
         val line = "${fmt.format(Date())} [$tag] ${Mask.redact(msg)}"
+        try { android.util.Log.d("VoiceAgent", line) } catch (e: Exception) {}
         lines.add(line)
         while (lines.size > 800) lines.removeAt(0)
         for (l in listeners) {

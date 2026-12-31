@@ -81,6 +81,26 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnStart).setOnClickListener { startAgent() }
 
+        findViewById<Button>(R.id.btnRun).setOnClickListener {
+            val et = findViewById<android.widget.EditText>(R.id.etCommand)
+            val text = et.text.toString().trim()
+            if (text.isEmpty()) {
+                toast("اكتب الأمر الأول")
+                return@setOnClickListener
+            }
+            if (!isA11yEnabled()) {
+                toast("فعّل خدمة الوصول الأول")
+                return@setOnClickListener
+            }
+            if (KeyStore.enabled().isEmpty()) {
+                toast("ضيف مفتاح API من الإعدادات الأول")
+                return@setOnClickListener
+            }
+            OverlayService.start(this)
+            AgentEngine.submitCommand(this, text)
+            toast("بنفّذ: $text")
+        }
+
         findViewById<Button>(R.id.btnStop).setOnClickListener {
             AgentEngine.stop("اتوقف")
             OverlayService.stop(this)
