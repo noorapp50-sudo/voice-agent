@@ -2,6 +2,8 @@ package com.seif.voiceagent
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -10,7 +12,8 @@ import java.util.Locale
 import java.util.UUID
 
 /**
- * قائمة مفاتيح المزوّدين بالترتيب. الوكيل بيلفّ بينهم لوحده لما واحد يفشل أو يخلص حده.
+ * قائمة مفاتيح المزوّدين بالترتيب، مخزّنة مشفّرة على الجهاز
+ * (EncryptedSharedPreferences + Android Keystore). مفيش أي مفتاح في الكود أو الـ APK.
  */
 object KeyStore {
 
@@ -56,12 +59,49 @@ object KeyStore {
         else -> custom
     }
 
-    private const val NAME = "va_keys"
+    private const val ENC_NAME = "va_keys_enc"
+    private const val PLAIN_NAME = "va_keys"
     private var sp: SharedPreferences? = null
     private val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
 
     fun init(ctx: Context) {
-        if (sp == null) sp = ctx.applicationContext.getSharedPreferences(NAME, Context.MODE_PRIVATE)
+        if (sp != null) return
+        val app = ctx.applicationContext
+        val encrypted = try {
+            val masterKey = MasterKey.Builder(app)
+                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+                .build()
+            EncryptedSharedPreferences.create(
+                app,
+                ENC_NAME,
+                masterKey,
+                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+            )
+        } catch (e: Exception) {
+            LogStore.add("keys", "تعذّر تشفير المخزن، هستخدم مخزن عادي: ${e.message}")
+            null
+        }
+        if (encrypted != null) {
+            sp = encrypted
+            migrateFromPlain(app, encrypted)
+        } else {
+            sp = app.getSharedPreferences(PLAIN_NAME, Context.MODE_PRIVATE)
+        }
+    }
+
+    /** ينقل مفاتيح النسخة القديمة غير المشفّرة للمخزن المشفّر ويمسحها. */
+    private fun migrateFromPlain(app: Context, target: SharedPreferences) {
+        try {
+            val plain = app.getSharedPreferences(PLAIN_NAME, Context.MODE_PRIVATE)
+            val old = plain.getString("keys", null) ?: return
+            if (target.getString("keys", null) == null) {
+                target.edit().putString("keys", old).apply()
+            }
+            plain.edit().remove("keys").apply()
+        } catch (e: Exception) {
+            LogStore.add("keys", "تعذّر نقل المفاتيح القديمة: ${e.message}")
+        }
     }
 
     private fun p(): SharedPreferences =
@@ -169,12 +209,12 @@ object KeyStore {
 
     fun usedToday(k: Key): Int = if (k.usedDate == today()) k.usedToday else 0
 
-    /** لو كان فيه مفتاح قديم من نسخة سابقة، ننقله للقائمة. */
     fun migrateIfNeeded() {
         if (all().isNotEmpty()) return
         val oldKey = Prefs.apiKey().trim()
         if (oldKey.isNotEmpty()) {
             add(Prefs.provider(), oldKey, Prefs.model(), Prefs.baseUrl())
+            Prefs.setApiKey("")
         }
     }
 }

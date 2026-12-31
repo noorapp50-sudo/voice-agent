@@ -17,9 +17,20 @@ object AgentBus {
     fun add(l: Listener) { if (!listeners.contains(l)) listeners.add(l) }
     fun remove(l: Listener) { listeners.remove(l) }
 
-    fun status(text: String) { for (l in listeners) { try { l.onStatus(text) } catch (e: Exception) {} } }
-    fun transcript(text: String, isFinal: Boolean) { for (l in listeners) { try { l.onTranscript(text, isFinal) } catch (e: Exception) {} } }
-    fun say(text: String) { for (l in listeners) { try { l.onSay(text) } catch (e: Exception) {} } }
+    fun status(text: String) {
+        val safe = Mask.redact(text)
+        for (l in listeners) { try { l.onStatus(safe) } catch (e: Exception) {} }
+    }
+
+    fun transcript(text: String, isFinal: Boolean) {
+        val safe = Mask.redact(text)
+        for (l in listeners) { try { l.onTranscript(safe, isFinal) } catch (e: Exception) {} }
+    }
+
+    fun say(text: String) {
+        val safe = Mask.redact(text)
+        for (l in listeners) { try { l.onSay(safe) } catch (e: Exception) {} }
+    }
     fun a11yChanged() { for (l in listeners) { try { l.onA11yChanged() } catch (e: Exception) {} } }
     fun finished() { for (l in listeners) { try { l.onFinished() } catch (e: Exception) {} } }
 }

@@ -167,7 +167,7 @@ object AgentEngine {
         while (step < maxSteps && !stopRequested) {
             AgentBus.status("بيفكر… (خطوة ${step + 1} من $maxSteps)")
             val raw = withContext(Dispatchers.IO) { LlmClient.chat(messages) }
-            LogStore.add("ai", raw.replace("\n", " ").take(400))
+            LogStore.add("ai", Mask.redact(raw).replace("\n", " ").take(400))
 
             val cmd = parse(raw)
             if (cmd == null) {
@@ -305,6 +305,6 @@ object AgentEngine {
 
     private fun say(text: String) {
         if (text.isBlank()) return
-        Speaker.speak(text)
+        Speaker.speak(Mask.redact(text))
     }
 }

@@ -13,7 +13,7 @@ object LogStore {
 
     @Synchronized
     fun add(tag: String, msg: String) {
-        val line = "${fmt.format(Date())} [$tag] $msg"
+        val line = "${fmt.format(Date())} [$tag] ${Mask.redact(msg)}"
         lines.add(line)
         while (lines.size > 800) lines.removeAt(0)
         for (l in listeners) {
