@@ -22,6 +22,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        KeyStore.init(this)
         statusText = findViewById(R.id.statusText)
 
         findViewById<Button>(R.id.btnA11y).setOnClickListener {
@@ -125,8 +126,8 @@ class MainActivity : AppCompatActivity() {
             askMic()
             return
         }
-        if (Prefs.apiKey().isBlank()) {
-            toast("حط مفتاح الـ API من الإعدادات الأول")
+        if (KeyStore.enabled().isEmpty()) {
+            toast("ضيف مفتاح API من الإعدادات الأول")
             startActivity(Intent(this, SettingsActivity::class.java))
             return
         }
@@ -141,19 +142,16 @@ class MainActivity : AppCompatActivity() {
         val mic = if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
             == PackageManager.PERMISSION_GRANTED
         ) "✅" else "❌"
-        val key = if (Prefs.apiKey().isNotBlank()) "✅" else "❌"
+        val key = if (KeyStore.enabled().isNotEmpty()) "✅" else "❌"
         val running = if (OverlayService.running) "شغال" else "متوقف"
-        val provider = when (Prefs.provider()) {
-            Prefs.GROQ -> "Groq"
-            Prefs.OPENROUTER -> "OpenRouter"
-            Prefs.GEMINI -> "Gemini"
-            else -> "مخصص"
-        }
+        val keys = KeyStore.enabled()
+        val first = keys.firstOrNull()
+        val keysLine = if (first == null) "مفيش مفاتيح" else "${keys.size} مفتاح — الأول: ${first.label()}"
         statusText.text =
             "الحالة: $running\n" +
                 "خدمة الوصول: $a11y    فوق التطبيقات: $overlay\n" +
-                "المايك: $mic    المفتاح: $key\n" +
-                "المزوّد: $provider — ${Prefs.model()}"
+                "المايك: $mic    المفاتيح: $key\n" +
+                keysLine
     }
 
     private fun isA11yEnabled(): Boolean {

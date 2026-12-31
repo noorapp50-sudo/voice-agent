@@ -9,9 +9,16 @@ import org.json.JSONObject
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
+/**
+ * طبقة واحدة لكل المزوّدين (كلهم OpenAI-compatible).
+ * بتلفّ على المفاتيح بالترتيب: أول مفتاح يرد بنجاح هو اللي بيستخدمه،
+ * ولو مفتاح رجّع 429 أو أي خطأ بتنتقل للي بعده في نفس المهمة.
+ */
 object LlmClient {
 
     data class Msg(val role: String, val content: String)
+
+    class ProviderError(val code: Int, message: String) : IOException(message)
 
     private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
 
@@ -22,31 +29,34 @@ object LlmClient {
         .build()
 
     fun chat(messages: List<Msg>, maxTokens: Int = 320): String {
-        val provider = Prefs.provider()
-        val key = Prefs.apiKey().trim()
-        if (key.isEmpty()) {
-            throw IOException("مفيش مفتاح API. افتح الإعدادات وحط المفتاح الأول.")
+        val keys = KeyStore.enabled()
+        if (keys.isEmpty()) {
+            throw IOException("مفيش مفاتيح شغالة. ضيف مفتاح من الإعدادات.")
         }
-        return if (provider == Prefs.GEMINI) gemini(messages, key, maxTokens)
-        else openAiCompatible(provider, messages, key, maxTokens)
+        val errors = StringBuilder()
+        for (k in keys) {
+            try {
+                val reply = call(k, messages, maxTokens)
+                KeyStore.bumpUsage(k.id)
+                return reply
+            } catch (e: Exception) {
+                val msg = e.message ?: "خطأ غير معروف"
+                errors.append("• ").append(k.label()).append(": ").append(msg).append('\n')
+                LogStore.add("ai", "فشل ${k.label()}: $msg")
+            }
+        }
+        throw IOException("كل المفاتيح فشلت:\n${errors.toString().trim()}")
     }
 
-    private fun baseUrlFor(provider: String): String = when (provider) {
-        Prefs.GROQ -> "https://api.groq.com/openai/v1"
-        Prefs.OPENROUTER -> "https://openrouter.ai/api/v1"
-        Prefs.CUSTOM -> Prefs.baseUrl().trim().trimEnd('/')
-        else -> "https://api.groq.com/openai/v1"
-    }
-
-    private fun openAiCompatible(provider: String, messages: List<Msg>, key: String, maxTokens: Int): String {
-        val base = baseUrlFor(provider)
-        if (base.isEmpty()) throw IOException("المزوّد custom محتاج رابط في الإعدادات.")
+    private fun call(k: KeyStore.Key, messages: List<Msg>, maxTokens: Int): String {
+        val base = KeyStore.baseUrlFor(k.provider, k.baseUrl).trim().trimEnd('/')
+        if (base.isEmpty()) throw IOException("محتاج رابط (base URL) للمفتاح ده")
         val arr = JSONArray()
         for (m in messages) {
             arr.put(JSONObject().put("role", m.role).put("content", m.content))
         }
         val body = JSONObject()
-            .put("model", Prefs.model().ifEmpty { Prefs.defaultModelFor(provider) })
+            .put("model", k.model.ifBlank { KeyStore.defaultModel(k.provider) })
             .put("messages", arr)
             .put("temperature", 0.1)
             .put("max_tokens", maxTokens)
@@ -54,75 +64,28 @@ object LlmClient {
 
         val builder = Request.Builder()
             .url("$base/chat/completions")
-            .addHeader("Authorization", "Bearer $key")
+            .addHeader("Authorization", "Bearer " + k.key)
             .addHeader("Content-Type", "application/json")
             .post(body.toString().toRequestBody(JSON_MEDIA))
-        if (provider == Prefs.OPENROUTER) {
+        if (k.provider == "openrouter") {
             builder.addHeader("HTTP-Referer", "https://github.com/noorapp50-sudo/voice-agent")
             builder.addHeader("X-Title", "Voice Agent")
         }
-        val raw = execute(builder.build())
-        val choices = JSONObject(raw).optJSONArray("choices")
-            ?: throw IOException("رد غير متوقع من المزوّد: ${raw.take(200)}")
-        if (choices.length() == 0) throw IOException("المزوّد رجّع رد فاضي.")
-        val msg = choices.getJSONObject(0).optJSONObject("message")
-            ?: throw IOException("رد غير متوقع من المزوّد.")
-        return msg.optString("content", "").ifEmpty { throw IOException("الموديل رجّع نص فاضي.") }
-    }
 
-    private fun gemini(messages: List<Msg>, key: String, maxTokens: Int): String {
-        val system = messages.filter { it.role == "system" }.joinToString("\n\n") { it.content }
-        val contents = JSONArray()
-        for (m in messages) {
-            if (m.role == "system") continue
-            val role = if (m.role == "assistant") "model" else "user"
-            contents.put(
-                JSONObject().put("role", role)
-                    .put("parts", JSONArray().put(JSONObject().put("text", m.content)))
-            )
-        }
-        val body = JSONObject().put("contents", contents)
-        if (system.isNotEmpty()) {
-            body.put(
-                "systemInstruction",
-                JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system)))
-            )
-        }
-        body.put(
-            "generationConfig",
-            JSONObject().put("temperature", 0.1).put("maxOutputTokens", maxTokens)
-        )
-        val model = Prefs.model().ifEmpty { "gemini-2.0-flash" }
-        val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$key"
-        val request = Request.Builder()
-            .url(url)
-            .addHeader("Content-Type", "application/json")
-            .post(body.toString().toRequestBody(JSON_MEDIA))
-            .build()
-        val raw = execute(request)
-        val root = JSONObject(raw)
-        val candidates = root.optJSONArray("candidates")
-        if (candidates == null || candidates.length() == 0) {
-            throw IOException("Gemini مرجّعش رد: ${raw.take(200)}")
-        }
-        val parts = candidates.getJSONObject(0).optJSONObject("content")?.optJSONArray("parts")
-            ?: throw IOException("رد غير متوقع من Gemini.")
-        val sb = StringBuilder()
-        for (i in 0 until parts.length()) {
-            sb.append(parts.getJSONObject(i).optString("text", ""))
-        }
-        if (sb.isEmpty()) throw IOException("Gemini رجّع نص فاضي.")
-        return sb.toString()
-    }
-
-    private fun execute(request: Request): String {
-        client.newCall(request).execute().use { resp ->
+        client.newCall(builder.build()).execute().use { resp ->
             val text = resp.body?.string() ?: ""
             if (!resp.isSuccessful) {
-                val brief = text.replace("\n", " ").take(300)
-                throw IOException("خطأ ${resp.code} من المزوّد: $brief")
+                val brief = text.replace("\n", " ").take(220)
+                throw ProviderError(resp.code, "HTTP ${resp.code}: $brief")
             }
-            return text
+            val choices = JSONObject(text).optJSONArray("choices")
+                ?: throw IOException("رد غير متوقع: ${text.take(180)}")
+            if (choices.length() == 0) throw IOException("رد فاضي من الموديل")
+            val msg = choices.getJSONObject(0).optJSONObject("message")
+                ?: throw IOException("رد غير متوقع من المزوّد")
+            val content = msg.optString("content", "")
+            if (content.isBlank()) throw IOException("الموديل رجّع نص فاضي")
+            return content
         }
     }
 }

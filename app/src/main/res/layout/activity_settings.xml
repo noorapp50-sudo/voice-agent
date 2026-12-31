@@ -14,32 +14,49 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="المزوّد"
+            android:text="المفاتيح (بالترتيب)"
+            android:textColor="@color/text_main"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="الوكيل بيستخدم الأول، ولو خلص حده أو فشل بينطّ للي بعده أوتوماتيك."
             android:textColor="@color/text_dim"
-            android:textSize="13sp" />
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:id="@+id/keysContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="vertical" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:text="إضافة مفتاح"
+            android:textColor="@color/text_main"
+            android:textSize="17sp"
+            android:textStyle="bold" />
 
         <Spinner
             android:id="@+id/spinnerProvider"
             android:layout_width="match_parent"
             android:layout_height="52dp"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="8dp"
             android:background="@drawable/bg_input" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:text="مفتاح API"
-            android:textColor="@color/text_dim"
-            android:textSize="13sp" />
 
         <EditText
             android:id="@+id/etKey"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="8dp"
             android:background="@drawable/bg_input"
-            android:hint="gsk_..."
+            android:hint="المفتاح (gsk_… / sk-or-… / AIza…)"
             android:inputType="textVisiblePassword"
             android:minHeight="52dp"
             android:padding="12dp"
@@ -47,21 +64,13 @@
             android:textColorHint="#5A6480"
             android:textDirection="ltr" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:text="الموديل"
-            android:textColor="@color/text_dim"
-            android:textSize="13sp" />
-
         <EditText
             android:id="@+id/etModel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="8dp"
             android:background="@drawable/bg_input"
-            android:hint="llama-3.3-70b-versatile"
+            android:hint="الموديل (اختياري — فيه افتراضي)"
             android:inputType="text"
             android:minHeight="52dp"
             android:padding="12dp"
@@ -69,21 +78,13 @@
             android:textColorHint="#5A6480"
             android:textDirection="ltr" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:text="رابط مخصص (للمزوّد custom بس)"
-            android:textColor="@color/text_dim"
-            android:textSize="13sp" />
-
         <EditText
             android:id="@+id/etBaseUrl"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="8dp"
             android:background="@drawable/bg_input"
-            android:hint="https://api.example.com/v1"
+            android:hint="رابط (مطلوب لـ Cloudflare: https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID/ai/v1)"
             android:inputType="textUri"
             android:minHeight="52dp"
             android:padding="12dp"
@@ -91,10 +92,28 @@
             android:textColorHint="#5A6480"
             android:textDirection="ltr" />
 
+        <Button
+            android:id="@+id/btnAddKey"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="@color/primary_dark"
+            android:text="+ ضيف المفتاح"
+            android:textColor="@color/text_main" />
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="24dp"
+            android:text="إعدادات عامة"
+            android:textColor="@color/text_main"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
             android:text="لغة الكلام"
             android:textColor="@color/text_dim"
             android:textSize="13sp" />
@@ -110,7 +129,7 @@
             android:id="@+id/switchTts"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
+            android:layout_marginTop="16dp"
             android:text="يتكلم معايا بصوت (TTS)"
             android:textColor="@color/text_main" />
 
@@ -179,7 +198,7 @@
             android:layout_height="56dp"
             android:layout_marginTop="20dp"
             android:backgroundTint="@color/accent"
-            android:text="حفظ"
+            android:text="حفظ الإعدادات العامة"
             android:textColor="#062018"
             android:textStyle="bold" />
 
@@ -189,7 +208,7 @@
             android:layout_height="52dp"
             android:layout_marginTop="10dp"
             android:backgroundTint="@color/primary_dark"
-            android:text="اختبر الاتصال"
+            android:text="اختبر المفاتيح"
             android:textColor="@color/text_main" />
 
         <TextView
