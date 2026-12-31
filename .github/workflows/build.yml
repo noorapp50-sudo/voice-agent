@@ -40,6 +40,9 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle assembleRelease --no-daemon --stacktrace
 
+      - name: Unit tests (smoke)
+        run: gradle testDebugUnitTest --no-daemon --stacktrace
+
       - name: Lint (informational)
         continue-on-error: true
         run: |
