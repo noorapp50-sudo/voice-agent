@@ -231,34 +231,6 @@ class SettingsActivity : AppCompatActivity() {
         }.start()
     }
 
-    private fun testKeys() {
-        val keys = KeyStore.enabled()
-        if (keys.isEmpty()) {
-            tvTest.text = "مفيش مفاتيح شغالة."
-            return
-        }
-        tvTest.text = "بجرّب ${keys.size} مفتاح…"
-        Thread {
-            val sb = StringBuilder()
-            for (k in keys) {
-                val one = try {
-                    val reply = LlmClient.chat(
-                        listOf(
-                            LlmClient.Msg("system", "رد بكلمة واحدة بس."),
-                            LlmClient.Msg("user", "قول: تمام")
-                        ),
-                        maxTokens = 20
-                    )
-                    "✅ ${k.label()}: ${reply.trim().take(40)}"
-                } catch (e: Exception) {
-                    "❌ ${k.label()}: ${e.message?.take(140)}"
-                }
-                sb.append(one).append('\n')
-                runOnUiThread { tvTest.text = sb.toString() }
-            }
-        }.start()
-    }
-
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
     private fun toast(msg: String) {

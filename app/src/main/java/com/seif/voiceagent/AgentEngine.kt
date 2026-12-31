@@ -174,7 +174,7 @@ object AgentEngine {
         val maxSteps = Prefs.maxSteps().coerceIn(1, 40)
         while (step < maxSteps && !stopRequested) {
             AgentBus.status("بيفكر… (خطوة ${step + 1} من $maxSteps)")
-            val raw = withContext(Dispatchers.IO) { LlmClient.chat(messages) }
+            val raw = withContext(Dispatchers.IO) { LlmClient.chat(messages, maxTokens = 512) }
             LogStore.add("ai", Mask.redact(raw).replace("\n", " ").take(400))
 
             val cmd = parse(raw)

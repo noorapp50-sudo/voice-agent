@@ -72,6 +72,39 @@ class SmokeTest {
     }
 
     @Test
+    fun messageTextPrefersContentAndUsesReasoningWhenContentIsEmpty() {
+        val withContent = org.json.JSONObject("""{"content":"تمام","reasoning":"تفكير داخلي"}""")
+        assertEquals("تمام", LlmClient.extractMessageText(withContent))
+
+        val withReasoning = org.json.JSONObject("""{"content":"   ","reasoning":"رد بديل"}""")
+        assertEquals("رد بديل", LlmClient.extractMessageText(withReasoning))
+
+        val withReasoningContent = org.json.JSONObject("""{"content":null,"reasoning_content":"رد بديل ٢"}""")
+        assertEquals("رد بديل ٢", LlmClient.extractMessageText(withReasoningContent))
+    }
+
+    @Test
+    fun groqFallbackModelsAreOrderedAndOtherProvidersAreUnchanged() {
+        assertEquals(
+            listOf("openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"),
+            LlmClient.candidateModels("groq", "openai/gpt-oss-120b")
+        )
+        assertEquals(listOf("my-model"), LlmClient.candidateModels("openrouter", "my-model"))
+    }
+
+    @Test
+    fun chatRequestBodyUses512TokensAndReasoningLowForGptOssOnly() {
+        val messages = listOf(LlmClient.Msg("user", "قول تمام"))
+        val gptOss = LlmClient.buildChatBody("groq", "openai/gpt-oss-120b", messages, 512)
+        assertEquals(512, gptOss.getInt("max_tokens"))
+        assertEquals("low", gptOss.getString("reasoning_effort"))
+
+        val qwen = LlmClient.buildChatBody("groq", "qwen/qwen3.8-27b", messages, 512)
+        assertEquals(512, qwen.getInt("max_tokens"))
+        assertEquals(false, qwen.has("reasoning_effort"))
+    }
+
+    @Test
     fun providerDefaults() {
         assertEquals("openai/gpt-oss-120b", KeyStore.defaultModel("groq"))
         assertEquals("gemini-2.0-flash", KeyStore.defaultModel("gemini"))
