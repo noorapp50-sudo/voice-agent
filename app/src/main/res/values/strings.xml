@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">الوكيل الصوتي</string>
+    <string name="settings_title">الإعدادات</string>
+    <string name="logs_title">السجل</string>
+    <string name="a11y_label">الوكيل الصوتي — التحكم</string>
+    <string name="a11y_description">بيسمح للتطبيق يقرأ الشاشة وينقر ويكتب ويتمرر بدل إيدك، عشان ينفذ أوامرك الصوتية.</string>
+    <string name="notif_channel">الوكيل الصوتي</string>
+    <string name="notif_title">الوكيل الصوتي شغال</string>
+    <string name="notif_text">اضغط إيقاف في أي وقت</string>
+    <string name="stop">إيقاف</string>
+</resources>
