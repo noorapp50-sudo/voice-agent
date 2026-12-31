@@ -63,7 +63,9 @@ object ScreenReader {
 
         walk(root, 0)
 
+        val ownApp = pkg.startsWith("com.seif.voiceagent")
         val reason = when {
+            ownApp -> null
             sensitiveHits.isEmpty() -> null
             else -> sensitiveHits.joinToString(" + ")
         }
